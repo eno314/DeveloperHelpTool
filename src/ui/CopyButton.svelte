@@ -12,6 +12,7 @@
     class?: string;
     id?: string;
     ariaLabel?: string;
+    disabled?: boolean;
     durationMs?: number;
   }
 
@@ -25,6 +26,7 @@
     class: extraClass = "",
     id,
     ariaLabel,
+    disabled = false,
     durationMs = 2000,
   }: Props = $props();
 
@@ -61,6 +63,7 @@
   {id}
   class={buttonClass}
   aria-label={ariaLabel}
+  {disabled}
   onclick={handleClick}
 >
   {copied ? copiedLabel : label}

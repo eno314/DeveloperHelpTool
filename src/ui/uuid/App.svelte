@@ -1,12 +1,11 @@
 <script lang="ts">
   import Layout from "../Layout.svelte";
+  import UuidOptionsCard from "./UuidOptionsCard.svelte";
+  import TokenOptionsCard from "./TokenOptionsCard.svelte";
+  import ResultListCard from "./ResultListCard.svelte";
   import {
     DEFAULT_COUNT,
     DEFAULT_TOKEN_LENGTH,
-    MAX_COUNT,
-    MAX_TOKEN_LENGTH,
-    MIN_COUNT,
-    MIN_TOKEN_LENGTH,
     buildCharset,
     clampCount,
     clampTokenLength,
@@ -38,11 +37,7 @@
       noHyphens: false,
     }),
   );
-
-  let copiedAll = $state(false);
-  let copiedIndex = $state<number | null>(null);
-  let copyAllTimer: number | undefined;
-  let copyItemTimer: number | undefined;
+  let generationId = $state(0);
 
   let isTokenCharsetEmpty = $derived(
     buildCharset({
@@ -53,19 +48,6 @@
     }).length === 0,
   );
 
-  function resetCopyFeedback() {
-    copiedAll = false;
-    copiedIndex = null;
-    if (copyAllTimer !== undefined) {
-      clearTimeout(copyAllTimer);
-      copyAllTimer = undefined;
-    }
-    if (copyItemTimer !== undefined) {
-      clearTimeout(copyItemTimer);
-      copyItemTimer = undefined;
-    }
-  }
-
   function handleGenerateUuids() {
     uuidCount = clampCount(Number(uuidCount));
     results = generateUuids({
@@ -73,7 +55,7 @@
       uppercase: uuidUppercase,
       noHyphens: uuidNoHyphens,
     });
-    resetCopyFeedback();
+    generationId += 1;
   }
 
   function handleGenerateTokens() {
@@ -88,7 +70,7 @@
       numbers: tokenNumbers,
       symbols: tokenSymbols,
     });
-    resetCopyFeedback();
+    generationId += 1;
   }
 
   function switchTab(tab: GeneratorTab) {
@@ -99,33 +81,8 @@
       handleGenerateTokens();
     } else {
       results = [];
-      resetCopyFeedback();
+      generationId += 1;
     }
-  }
-
-  async function handleCopyItem(text: string, index: number) {
-    await navigator.clipboard.writeText(text);
-    copiedIndex = index;
-    if (copyItemTimer !== undefined) {
-      clearTimeout(copyItemTimer);
-    }
-    copyItemTimer = setTimeout(() => {
-      copiedIndex = null;
-      copyItemTimer = undefined;
-    }, 2000);
-  }
-
-  async function handleCopyAll() {
-    if (results.length === 0) return;
-    await navigator.clipboard.writeText(results.join("\n"));
-    copiedAll = true;
-    if (copyAllTimer !== undefined) {
-      clearTimeout(copyAllTimer);
-    }
-    copyAllTimer = setTimeout(() => {
-      copiedAll = false;
-      copyAllTimer = undefined;
-    }, 2000);
   }
 </script>
 
@@ -160,209 +117,25 @@
     </ul>
 
     {#if activeTab === "uuid"}
-      <div class="card mb-4">
-        <div class="card-header bg-primary text-white">
-          <h5 class="mb-0">UUID v4 Options</h5>
-        </div>
-        <div class="card-body">
-          <div class="row g-3 align-items-end">
-            <div class="col-12 col-sm-4 col-md-3">
-              <label for="uuidCount" class="form-label fw-bold">
-                Count ({MIN_COUNT} - {MAX_COUNT})
-              </label>
-              <input
-                type="number"
-                id="uuidCount"
-                class="form-control"
-                min={MIN_COUNT}
-                max={MAX_COUNT}
-                bind:value={uuidCount}
-              />
-            </div>
-
-            <div class="col-12 col-sm-8 col-md-6">
-              <div class="d-flex flex-wrap gap-3 pb-1">
-                <div class="form-check">
-                  <input
-                    class="form-check-input"
-                    type="checkbox"
-                    id="uuidUppercase"
-                    bind:checked={uuidUppercase}
-                  />
-                  <label class="form-check-label" for="uuidUppercase">
-                    Uppercase
-                  </label>
-                </div>
-                <div class="form-check">
-                  <input
-                    class="form-check-input"
-                    type="checkbox"
-                    id="uuidNoHyphens"
-                    bind:checked={uuidNoHyphens}
-                  />
-                  <label class="form-check-label" for="uuidNoHyphens">
-                    No hyphens
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            <div class="col-12 col-md-3 text-md-end">
-              <button
-                type="button"
-                class="btn btn-primary w-100"
-                id="generateUuidBtn"
-                onclick={handleGenerateUuids}
-              >
-                Generate UUIDs
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <UuidOptionsCard
+        bind:count={uuidCount}
+        bind:uppercase={uuidUppercase}
+        bind:noHyphens={uuidNoHyphens}
+        onGenerate={handleGenerateUuids}
+      />
     {:else}
-      <div class="card mb-4">
-        <div class="card-header bg-primary text-white">
-          <h5 class="mb-0">Random Token Options</h5>
-        </div>
-        <div class="card-body">
-          <div class="row g-3 mb-3">
-            <div class="col-12 col-sm-6 col-md-3">
-              <label for="tokenLength" class="form-label fw-bold">
-                Length ({MIN_TOKEN_LENGTH} - {MAX_TOKEN_LENGTH})
-              </label>
-              <input
-                type="number"
-                id="tokenLength"
-                class="form-control"
-                min={MIN_TOKEN_LENGTH}
-                max={MAX_TOKEN_LENGTH}
-                bind:value={tokenLength}
-              />
-            </div>
-            <div class="col-12 col-sm-6 col-md-3">
-              <label for="tokenCount" class="form-label fw-bold">
-                Count ({MIN_COUNT} - {MAX_COUNT})
-              </label>
-              <input
-                type="number"
-                id="tokenCount"
-                class="form-control"
-                min={MIN_COUNT}
-                max={MAX_COUNT}
-                bind:value={tokenCount}
-              />
-            </div>
-            <div class="col-12 col-md-6 d-flex align-items-end justify-content-md-end">
-              <button
-                type="button"
-                class="btn btn-primary w-100 w-md-auto"
-                id="generateTokenBtn"
-                disabled={isTokenCharsetEmpty}
-                onclick={handleGenerateTokens}
-              >
-                Generate Tokens
-              </button>
-            </div>
-          </div>
-
-          <div class="mb-2 fw-bold">Character Sets</div>
-          <div class="d-flex flex-wrap gap-3">
-            <div class="form-check">
-              <input
-                class="form-check-input"
-                type="checkbox"
-                id="tokenUppercase"
-                bind:checked={tokenUppercase}
-              />
-              <label class="form-check-label" for="tokenUppercase">
-                Uppercase (A-Z)
-              </label>
-            </div>
-            <div class="form-check">
-              <input
-                class="form-check-input"
-                type="checkbox"
-                id="tokenLowercase"
-                bind:checked={tokenLowercase}
-              />
-              <label class="form-check-label" for="tokenLowercase">
-                Lowercase (a-z)
-              </label>
-            </div>
-            <div class="form-check">
-              <input
-                class="form-check-input"
-                type="checkbox"
-                id="tokenNumbers"
-                bind:checked={tokenNumbers}
-              />
-              <label class="form-check-label" for="tokenNumbers">
-                Numbers (0-9)
-              </label>
-            </div>
-            <div class="form-check">
-              <input
-                class="form-check-input"
-                type="checkbox"
-                id="tokenSymbols"
-                bind:checked={tokenSymbols}
-              />
-              <label class="form-check-label" for="tokenSymbols">
-                Symbols (!@#$...)
-              </label>
-            </div>
-          </div>
-
-          {#if isTokenCharsetEmpty}
-            <div class="alert alert-warning mt-3 mb-0 py-2" role="alert">
-              Please select at least one character set.
-            </div>
-          {/if}
-        </div>
-      </div>
+      <TokenOptionsCard
+        bind:length={tokenLength}
+        bind:count={tokenCount}
+        bind:uppercase={tokenUppercase}
+        bind:lowercase={tokenLowercase}
+        bind:numbers={tokenNumbers}
+        bind:symbols={tokenSymbols}
+        isCharsetEmpty={isTokenCharsetEmpty}
+        onGenerate={handleGenerateTokens}
+      />
     {/if}
 
-    <div class="card">
-      <div class="card-header d-flex align-items-center justify-content-between">
-        <h5 class="mb-0">
-          Generated Results ({results.length})
-        </h5>
-        <button
-          type="button"
-          class="btn btn-sm {copiedAll ? 'btn-success' : 'btn-outline-primary'}"
-          id="copyAllBtn"
-          disabled={results.length === 0}
-          onclick={handleCopyAll}
-        >
-          {copiedAll ? "Copied!" : "Copy All"}
-        </button>
-      </div>
-      <div class="card-body p-0">
-        {#if results.length === 0}
-          <p class="text-muted text-center my-4 mb-4">No results generated.</p>
-        {:else}
-          <ul class="list-group list-group-flush" id="resultList">
-            {#each results as item, index}
-              <li
-                class="list-group-item d-flex align-items-center justify-content-between gap-3"
-              >
-                <span class="font-monospace text-break">{item}</span>
-                <button
-                  type="button"
-                  class="btn btn-sm flex-shrink-0 {copiedIndex === index
-                    ? 'btn-success'
-                    : 'btn-outline-secondary'}"
-                  aria-label="Copy item {index + 1}"
-                  onclick={() => handleCopyItem(item, index)}
-                >
-                  {copiedIndex === index ? "Copied!" : "Copy"}
-                </button>
-              </li>
-            {/each}
-          </ul>
-        {/if}
-      </div>
-    </div>
+    <ResultListCard {results} {generationId} />
   </div>
 </Layout>

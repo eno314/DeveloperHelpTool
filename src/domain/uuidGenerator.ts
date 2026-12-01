@@ -26,20 +26,38 @@ export interface RandomTokenOptions {
   symbols: boolean;
 }
 
-export function clampCount(count: number): number {
-  if (!Number.isFinite(count)) {
-    return DEFAULT_COUNT;
+export interface RandomSource {
+  randomUUID: () => string;
+  getRandomValues: (array: Uint32Array<ArrayBuffer>) => void;
+}
+
+export const defaultRandomSource: RandomSource = {
+  randomUUID: () => crypto.randomUUID(),
+  getRandomValues: (array) => crypto.getRandomValues(array),
+};
+
+function clampInteger(
+  value: number,
+  min: number,
+  max: number,
+  fallback: number,
+): number {
+  if (!Number.isFinite(value)) {
+    return fallback;
   }
-  return Math.min(MAX_COUNT, Math.max(MIN_COUNT, Math.floor(count)));
+  return Math.min(max, Math.max(min, Math.floor(value)));
+}
+
+export function clampCount(count: number): number {
+  return clampInteger(count, MIN_COUNT, MAX_COUNT, DEFAULT_COUNT);
 }
 
 export function clampTokenLength(length: number): number {
-  if (!Number.isFinite(length)) {
-    return DEFAULT_TOKEN_LENGTH;
-  }
-  return Math.min(
+  return clampInteger(
+    length,
+    MIN_TOKEN_LENGTH,
     MAX_TOKEN_LENGTH,
-    Math.max(MIN_TOKEN_LENGTH, Math.floor(length)),
+    DEFAULT_TOKEN_LENGTH,
   );
 }
 
@@ -59,23 +77,30 @@ export function formatUuid(
 
 export function generateUuidV4(
   options: { uppercase?: boolean; noHyphens?: boolean } = {},
+  randomSource: Pick<RandomSource, "randomUUID"> = defaultRandomSource,
 ): string {
-  const raw = crypto.randomUUID();
+  const raw = randomSource.randomUUID();
   return formatUuid(raw, {
     uppercase: options.uppercase ?? false,
     noHyphens: options.noHyphens ?? false,
   });
 }
 
-export function generateUuids(options: UuidOptions): string[] {
+export function generateUuids(
+  options: UuidOptions,
+  randomSource: Pick<RandomSource, "randomUUID"> = defaultRandomSource,
+): string[] {
   const count = clampCount(options.count);
   const results: string[] = [];
   for (let i = 0; i < count; i++) {
     results.push(
-      generateUuidV4({
-        uppercase: options.uppercase,
-        noHyphens: options.noHyphens,
-      }),
+      generateUuidV4(
+        {
+          uppercase: options.uppercase,
+          noHyphens: options.noHyphens,
+        },
+        randomSource,
+      ),
     );
   }
   return results;
@@ -95,21 +120,32 @@ export function buildCharset(
   return charset;
 }
 
-export function generateRandomToken(length: number, charset: string): string {
+/**
+ * Returns the exclusive upper bound for rejection sampling on Uint32 values
+ * so that `value % charsetLength` is uniformly distributed without modulo bias.
+ */
+export function getRejectionSamplingLimit(charsetLength: number): number {
+  return Math.floor(0x100000000 / charsetLength) * charsetLength;
+}
+
+export function generateRandomToken(
+  length: number,
+  charset: string,
+  randomSource: Pick<RandomSource, "getRandomValues"> = defaultRandomSource,
+): string {
   if (charset.length === 0) {
     throw new Error("At least one character set must be selected.");
   }
 
   const targetLength = clampTokenLength(length);
   const charsetLength = charset.length;
-  // Rejection sampling threshold to avoid modulo bias
-  const limit = Math.floor(0x100000000 / charsetLength) * charsetLength;
+  const limit = getRejectionSamplingLimit(charsetLength);
 
   const chars: string[] = [];
   const buffer = new Uint32Array(Math.max(targetLength, 16));
 
   while (chars.length < targetLength) {
-    crypto.getRandomValues(buffer);
+    randomSource.getRandomValues(buffer);
     for (let i = 0; i < buffer.length && chars.length < targetLength; i++) {
       const value = buffer[i];
       if (value < limit) {
@@ -121,7 +157,10 @@ export function generateRandomToken(length: number, charset: string): string {
   return chars.join("");
 }
 
-export function generateRandomTokens(options: RandomTokenOptions): string[] {
+export function generateRandomTokens(
+  options: RandomTokenOptions,
+  randomSource: Pick<RandomSource, "getRandomValues"> = defaultRandomSource,
+): string[] {
   const charset = buildCharset(options);
   if (charset.length === 0) {
     throw new Error("At least one character set must be selected.");
@@ -131,7 +170,7 @@ export function generateRandomTokens(options: RandomTokenOptions): string[] {
   const length = clampTokenLength(options.length);
   const results: string[] = [];
   for (let i = 0; i < count; i++) {
-    results.push(generateRandomToken(length, charset));
+    results.push(generateRandomToken(length, charset, randomSource));
   }
   return results;
 }

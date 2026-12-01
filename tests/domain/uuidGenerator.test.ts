@@ -14,6 +14,7 @@ import {
   generateRandomTokens,
   generateUuids,
   generateUuidV4,
+  getRejectionSamplingLimit,
   MAX_COUNT,
   MAX_TOKEN_LENGTH,
   MIN_COUNT,
@@ -192,4 +193,80 @@ Deno.test("generateRandomTokens clamps length and count and throws on empty char
       symbols: false,
     })
   ).toThrow("At least one character set must be selected.");
+});
+
+Deno.test("generateUuids uses injected randomSource deterministically", () => {
+  const sequence = [
+    "550e8400-e29b-41d4-a716-446655440001",
+    "550e8400-e29b-41d4-a716-446655440002",
+  ];
+  let idx = 0;
+  const randomSource = {
+    randomUUID: () => sequence[idx++],
+  };
+
+  const results = generateUuids(
+    { count: 2, uppercase: true, noHyphens: true },
+    randomSource,
+  );
+  expect(results).toEqual([
+    "550E8400E29B41D4A716446655440001",
+    "550E8400E29B41D4A716446655440002",
+  ]);
+});
+
+Deno.test("generateRandomToken rejects values >= rejection sampling limit and refills across calls", () => {
+  // For charset "ABC" (length 3): limit = Math.floor(0x100000000 / 3) * 3 = 0xffffffff
+  const limit = getRejectionSamplingLimit(3);
+  expect(limit).toBe(0xffffffff);
+
+  let callCount = 0;
+  const randomSource = {
+    getRandomValues(array: Uint32Array): Uint32Array {
+      callCount++;
+      if (callCount === 1) {
+        // Fill entire first buffer with rejected value (=== limit) except last 2 slots
+        array.fill(limit);
+        // limit - 1 = 4294967294; 4294967294 % 3 === 2 -> 'C'
+        array[array.length - 2] = limit - 1;
+        // 0 % 3 === 0 -> 'A'
+        array[array.length - 1] = 0;
+      } else {
+        // Second call provides remaining characters: 0,1,2,0,1,2...
+        for (let i = 0; i < array.length; i++) {
+          array[i] = i;
+        }
+      }
+      return array;
+    },
+  };
+
+  const token = generateRandomToken(8, "ABC", randomSource);
+  expect(callCount).toBe(2);
+  expect(token).toBe("CAABCABC");
+});
+
+Deno.test("generateRandomTokens uses injected randomSource deterministically", () => {
+  let seed = 0;
+  const randomSource = {
+    getRandomValues(array: Uint32Array): Uint32Array {
+      for (let i = 0; i < array.length; i++) {
+        array[i] = seed++;
+      }
+      return array;
+    },
+  };
+
+  const tokens = generateRandomTokens(
+    {
+      count: 2,
+      length: 8,
+      uppercase: false,
+      lowercase: false,
+      numbers: true,
+      symbols: false,
+    },
+    randomSource,
+  );
+  expect(tokens).toEqual(["01234567", "67890123"]);
 });
