@@ -1,5 +1,6 @@
 <script lang="ts">
   import Layout from "../Layout.svelte";
+  import CopyButton from "../CopyButton.svelte";
   import { onMount, onDestroy } from "svelte";
   import { formatDate } from "../../utils/dateUtils.ts";
   import {
@@ -24,23 +25,6 @@
   let converterUtcTime = $state("");
 
   let intervalId: number;
-
-  const handleCopy = (textToCopy: string, event: MouseEvent) => {
-    const btnElement = event.currentTarget as HTMLElement;
-    void navigator.clipboard.writeText(textToCopy).then(() => {
-      const originalText = btnElement.textContent;
-      const originalClass = btnElement.className;
-
-      btnElement.textContent = "Copied!";
-      btnElement.className =
-        "btn btn-success" + (originalClass.includes("btn-sm") ? " btn-sm" : "");
-
-      setTimeout(() => {
-        btnElement.textContent = originalText;
-        btnElement.className = originalClass;
-      }, 2000);
-    });
-  };
 
   function updateCurrentTime() {
     const now = new Date();
@@ -108,14 +92,7 @@
         </div>
         <div class="card-body d-flex align-items-center justify-content-between">
           <h2 class="mb-0 text-monospace" id="currentTimestamp">{currentTimestamp}</h2>
-          <button
-            type="button"
-            class="btn btn-outline-primary"
-            aria-label="Copy timestamp"
-            onclick={(e) => handleCopy(currentTimestamp, e)}
-          >
-            Copy
-          </button>
+          <CopyButton text={currentTimestamp} ariaLabel="Copy timestamp" />
         </div>
       </div>
 
@@ -137,28 +114,22 @@
                 <td class="align-middle">Local Time</td>
                 <td class="text-monospace align-middle">{localTimeVal}</td>
                 <td>
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-outline-primary"
-                    aria-label="Copy time for Local Time"
-                    onclick={(e) => handleCopy(localTimeVal, e)}
-                  >
-                    Copy
-                  </button>
+                  <CopyButton
+                    text={localTimeVal}
+                    size="sm"
+                    ariaLabel="Copy time for Local Time"
+                  />
                 </td>
               </tr>
               <tr>
                 <td class="align-middle">UTC (GMT)</td>
                 <td class="text-monospace align-middle">{utcTimeVal}</td>
                 <td>
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-outline-primary"
-                    aria-label="Copy time for UTC (GMT)"
-                    onclick={(e) => handleCopy(utcTimeVal, e)}
-                  >
-                    Copy
-                  </button>
+                  <CopyButton
+                    text={utcTimeVal}
+                    size="sm"
+                    ariaLabel="Copy time for UTC (GMT)"
+                  />
                 </td>
               </tr>
               <tr>
@@ -180,14 +151,12 @@
                 </td>
                 <td class="text-monospace align-middle">{selectedTimeVal}</td>
                 <td>
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-outline-primary {selectedTimezone ? '' : 'd-none'}"
-                    aria-label="Copy time for selected timezone"
-                    onclick={(e) => handleCopy(selectedTimeVal, e)}
-                  >
-                    Copy
-                  </button>
+                  <CopyButton
+                    text={selectedTimeVal}
+                    size="sm"
+                    class={selectedTimezone ? "" : "d-none"}
+                    ariaLabel="Copy time for selected timezone"
+                  />
                 </td>
               </tr>
             </tbody>
@@ -214,14 +183,11 @@
                 value={converterTimestamp}
                 oninput={onConverterTimestampInput}
               />
-              <button
-                type="button"
-                class="btn btn-outline-secondary"
-                aria-label="Copy converter timestamp"
-                onclick={(e) => handleCopy(converterTimestamp, e)}
-              >
-                Copy
-              </button>
+              <CopyButton
+                text={converterTimestamp}
+                variant="btn-outline-secondary"
+                ariaLabel="Copy converter timestamp"
+              />
             </div>
           </div>
 
@@ -237,14 +203,11 @@
                 value={converterLocalTime}
                 oninput={onConverterLocalTimeInput}
               />
-              <button
-                type="button"
-                class="btn btn-outline-secondary"
-                aria-label="Copy converter local time"
-                onclick={(e) => handleCopy(converterLocalTime, e)}
-              >
-                Copy
-              </button>
+              <CopyButton
+                text={converterLocalTime}
+                variant="btn-outline-secondary"
+                ariaLabel="Copy converter local time"
+              />
             </div>
           </div>
 
@@ -260,14 +223,11 @@
                 value={converterUtcTime}
                 oninput={onConverterUtcTimeInput}
               />
-              <button
-                type="button"
-                class="btn btn-outline-secondary"
-                aria-label="Copy converter UTC time"
-                onclick={(e) => handleCopy(converterUtcTime, e)}
-              >
-                Copy
-              </button>
+              <CopyButton
+                text={converterUtcTime}
+                variant="btn-outline-secondary"
+                ariaLabel="Copy converter UTC time"
+              />
             </div>
           </div>
         </div>

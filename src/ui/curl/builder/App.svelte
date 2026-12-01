@@ -1,5 +1,6 @@
 <script lang="ts">
   import Layout from "../../Layout.svelte";
+  import CopyButton from "../../CopyButton.svelte";
   import { buildCurlCommand, type Header, COMMON_CONTENT_TYPES } from "../../../domain/curlBuilder.ts";
 
   let method = $state("GET");
@@ -7,8 +8,6 @@
   let contentType = $state("");
   let headers = $state<Header[]>([]);
   let body = $state("");
-  let copyBtnText = $state("Copy");
-  let copyBtnClass = $state("btn-primary");
 
   let effectiveHeaders = $derived(() => {
     const list = [...headers];
@@ -27,17 +26,6 @@
 
   function removeHeader(index: number) {
     headers.splice(index, 1);
-  }
-
-  function handleCopy() {
-    void navigator.clipboard.writeText(curlCommand).then(() => {
-      copyBtnText = "Copied!";
-      copyBtnClass = "btn-success";
-      setTimeout(() => {
-        copyBtnText = "Copy";
-        copyBtnClass = "btn-primary";
-      }, 2000);
-    });
   }
 </script>
 
@@ -87,7 +75,7 @@
   <div class="row mb-3">
     <div class="col-12">
       <div class="d-flex justify-content-between align-items-center mb-2">
-        <label class="form-label mb-0">Headers</label>
+        <span class="form-label mb-0">Headers</span>
         <button
           type="button"
           class="btn btn-sm btn-outline-secondary"
@@ -154,7 +142,7 @@
 
   <div class="row mb-3 mt-4">
     <div class="col-12">
-      <label class="form-label fw-bold">Generated curl Command</label>
+      <label for="curlOutput" class="form-label fw-bold">Generated curl Command</label>
       <div class="position-relative">
         <textarea
           id="curlOutput"
@@ -163,14 +151,13 @@
           readonly
           value={curlCommand}
         ></textarea>
-        <button
-          type="button"
+        <CopyButton
           id="copyBtn"
-          class="btn btn-sm {copyBtnClass} position-absolute top-0 end-0 m-2"
-          onclick={handleCopy}
-        >
-          {copyBtnText}
-        </button>
+          text={curlCommand}
+          size="sm"
+          variant="btn-primary"
+          class="position-absolute top-0 end-0 m-2"
+        />
       </div>
     </div>
   </div>
