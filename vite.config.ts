@@ -32,6 +32,7 @@ export default defineConfig({
         ),
         timestamp: resolve(import.meta.dirname!, "src/ui/timestamp/index.html"),
         urlParse: resolve(import.meta.dirname!, "src/ui/url/parse/index.html"),
+        uuid: resolve(import.meta.dirname!, "src/ui/uuid/index.html"),
       },
     },
   },
