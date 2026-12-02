@@ -1,7 +1,7 @@
 import { expect } from "@std/expect";
 import {
+  buildAmidakujiSvgData,
   generateHorizontalLines,
-  generateSvgLinesHtml,
   getColPercent,
   getEndNodeArray,
   getPath,
@@ -100,7 +100,7 @@ Deno.test("getEndNodeArray returns correct boolean array", () => {
   expect(result).toEqual([false, false, true, false, false]);
 });
 
-Deno.test("generateSvgLinesHtml generates correct HTML string", () => {
+Deno.test("buildAmidakujiSvgData builds pure SVG coordinates for all states", () => {
   const numLines = 3;
   const rows = 2;
   const horizontalLines = [{ col: 0, row: 0 }, { col: 1, row: 1 }];
@@ -108,7 +108,7 @@ Deno.test("generateSvgLinesHtml generates correct HTML string", () => {
   const rowSpacing = height / (rows + 1); // 400 / 3 = 133.33...
 
   // Case 1: isGenerated is false, selectedPath is null
-  let html = generateSvgLinesHtml(
+  const beforeGenerate = buildAmidakujiSvgData(
     numLines,
     horizontalLines,
     false,
@@ -118,18 +118,16 @@ Deno.test("generateSvgLinesHtml generates correct HTML string", () => {
     rows,
   );
 
-  // Should contain 3 vertical lines (col 0, 1, 2)
-  expect(html).toContain('x1="0" y1="0" x2="0" y2="400"'); // col 0 (0%)
-  expect(html).toContain('x1="50" y1="0" x2="50" y2="400"'); // col 1 (50%)
-  expect(html).toContain('x1="100" y1="0" x2="100" y2="400"'); // col 2 (100%)
+  expect(beforeGenerate.verticalLines).toEqual([
+    { x1: 0, y1: 0, x2: 0, y2: 400 },
+    { x1: 50, y1: 0, x2: 50, y2: 400 },
+    { x1: 100, y1: 0, x2: 100, y2: 400 },
+  ]);
+  expect(beforeGenerate.horizontalLines).toEqual([]);
+  expect(beforeGenerate.selectedPathPoints).toBeNull();
 
-  // Should NOT contain horizontal lines since isGenerated is false
-  expect(html).not.toContain('y1="133.33');
-  // Should NOT contain polyline
-  expect(html).not.toContain("<polyline");
-
-  // Case 2: isGenerated is true
-  html = generateSvgLinesHtml(
+  // Case 2: isGenerated is true, selectedPath is null
+  const generated = buildAmidakujiSvgData(
     numLines,
     horizontalLines,
     true,
@@ -139,15 +137,12 @@ Deno.test("generateSvgLinesHtml generates correct HTML string", () => {
     rows,
   );
 
-  // Should contain horizontal lines
-  // col 0 (0%) to col 1 (50%) at row 0 (y = 133.33...)
-  expect(html).toContain(
-    `x1="0" y1="${rowSpacing}" x2="50" y2="${rowSpacing}"`,
-  );
-  // col 1 (50%) to col 2 (100%) at row 1 (y = 266.66...)
-  expect(html).toContain(
-    `x1="50" y1="${rowSpacing * 2}" x2="100" y2="${rowSpacing * 2}"`,
-  );
+  expect(generated.verticalLines).toHaveLength(3);
+  expect(generated.horizontalLines).toEqual([
+    { x1: 0, y1: rowSpacing, x2: 50, y2: rowSpacing },
+    { x1: 50, y1: rowSpacing * 2, x2: 100, y2: rowSpacing * 2 },
+  ]);
+  expect(generated.selectedPathPoints).toBeNull();
 
   // Case 3: selectedPath is present
   const path = [
@@ -156,7 +151,7 @@ Deno.test("generateSvgLinesHtml generates correct HTML string", () => {
     { col: 1, row: 0 },
     { col: 1, row: rows },
   ];
-  html = generateSvgLinesHtml(
+  const withPath = buildAmidakujiSvgData(
     numLines,
     horizontalLines,
     true,
@@ -166,8 +161,19 @@ Deno.test("generateSvgLinesHtml generates correct HTML string", () => {
     rows,
   );
 
-  // Should contain polyline with expected points
-  expect(html).toContain("<polyline");
-  const expectedPoints = `0,0 0,${rowSpacing} 50,${rowSpacing} 50,400`;
-  expect(html).toContain(`points="${expectedPoints}"`);
+  expect(withPath.selectedPathPoints).toBe(
+    `0,0 0,${rowSpacing} 50,${rowSpacing} 50,400`,
+  );
+
+  // Case 4: selectedPath is empty array
+  const withEmptyPath = buildAmidakujiSvgData(
+    numLines,
+    horizontalLines,
+    true,
+    [],
+    height,
+    rowSpacing,
+    rows,
+  );
+  expect(withEmptyPath.selectedPathPoints).toBeNull();
 });
