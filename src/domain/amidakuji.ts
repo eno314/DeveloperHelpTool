@@ -41,7 +41,20 @@ export function getEndNodeArray(
   return arr;
 }
 
-export function generateSvgLinesHtml(
+export type SvgLine = {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+};
+
+export type AmidakujiSvgData = {
+  verticalLines: SvgLine[];
+  horizontalLines: SvgLine[];
+  selectedPathPoints: string | null;
+};
+
+export function buildAmidakujiSvgData(
   numLines: number,
   horizontalLines: Point[],
   isGenerated: boolean,
@@ -49,39 +62,42 @@ export function generateSvgLinesHtml(
   height: number,
   rowSpacing: number,
   rows: number,
-): string {
-  let html = "";
+): AmidakujiSvgData {
   const getX = (col: number) => getColPercent(col, numLines);
   const getY = (row: number) => (row + 1) * rowSpacing;
 
-  // Vertical lines
+  const verticalLines: SvgLine[] = [];
   for (let i = 0; i < numLines; i++) {
-    html += `<line x1="${getX(i)}" y1="0" x2="${
-      getX(i)
-    }" y2="${height}" stroke="#ccc" stroke-width="4" vector-effect="non-scaling-stroke" />`;
+    const x = getX(i);
+    verticalLines.push({ x1: x, y1: 0, x2: x, y2: height });
   }
-  // Horizontal lines
-  if (isGenerated) {
-    horizontalLines.forEach((line) => {
-      html += `<line x1="${getX(line.col)}" y1="${getY(line.row)}" x2="${
-        getX(line.col + 1)
-      }" y2="${
-        getY(line.row)
-      }" stroke="#ccc" stroke-width="4" vector-effect="non-scaling-stroke" />`;
-    });
-  }
-  // Selected Path
-  if (selectedPath) {
-    const points = selectedPath
+
+  const mappedHorizontalLines: SvgLine[] = isGenerated
+    ? horizontalLines.map((line) => {
+      const y = getY(line.row);
+      return {
+        x1: getX(line.col),
+        y1: y,
+        x2: getX(line.col + 1),
+        y2: y,
+      };
+    })
+    : [];
+
+  const selectedPathPoints = selectedPath && selectedPath.length > 0
+    ? selectedPath
       .map((p) => {
         const y = p.row === -1 ? 0 : p.row === rows ? height : getY(p.row);
         return `${getX(p.col)},${y}`;
       })
-      .join(" ");
-    html +=
-      `<polyline points="${points}" fill="none" stroke="red" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />`;
-  }
-  return html;
+      .join(" ")
+    : null;
+
+  return {
+    verticalLines,
+    horizontalLines: mappedHorizontalLines,
+    selectedPathPoints,
+  };
 }
 
 export function getPath(

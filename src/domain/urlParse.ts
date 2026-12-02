@@ -9,9 +9,10 @@ export const updateUrlParams = (
   type: "key" | "value",
   value: string,
 ): UrlParam[] => {
-  const urlParams = Array.from(base);
-  urlParams[index][type] = value;
-  return urlParams;
+  return base.map((
+    item,
+    i,
+  ) => (i === index ? { ...item, [type]: value } : item));
 };
 
 export const parseUrl = (

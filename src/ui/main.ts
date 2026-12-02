@@ -11,6 +11,7 @@ const toolMap: Record<string, () => Promise<any>> = {
   "/string/replace/": () => import("./string/replace/App.svelte"),
   "/timestamp/": () => import("./timestamp/App.svelte"),
   "/url/parse/": () => import("./url/parse/App.svelte"),
+  "/uuid/": () => import("./uuid/App.svelte"),
 };
 
 async function init() {

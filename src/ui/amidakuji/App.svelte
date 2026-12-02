@@ -9,7 +9,7 @@
     type Point,
     getColPercent,
     getEndNodeArray,
-    generateSvgLinesHtml,
+    buildAmidakujiSvgData,
   } from "../../domain/amidakuji.ts";
 
   let numLines = $state(5);
@@ -77,8 +77,8 @@
   const height = 400;
   const rowSpacing = height / (ROWS + 1);
 
-  const svgLines = $derived(
-    generateSvgLinesHtml(
+  const svgData = $derived(
+    buildAmidakujiSvgData(
       numLines,
       horizontalLines,
       isGenerated,
@@ -162,8 +162,39 @@
           preserveAspectRatio="none"
           class="svgContainer"
         >
-          <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-          {@html svgLines}
+          {#each svgData.verticalLines as line}
+            <line
+              x1={line.x1}
+              y1={line.y1}
+              x2={line.x2}
+              y2={line.y2}
+              stroke="#ccc"
+              stroke-width="4"
+              vector-effect="non-scaling-stroke"
+            />
+          {/each}
+          {#each svgData.horizontalLines as line}
+            <line
+              x1={line.x1}
+              y1={line.y1}
+              x2={line.x2}
+              y2={line.y2}
+              stroke="#ccc"
+              stroke-width="4"
+              vector-effect="non-scaling-stroke"
+            />
+          {/each}
+          {#if svgData.selectedPathPoints}
+            <polyline
+              points={svgData.selectedPathPoints}
+              fill="none"
+              stroke="red"
+              stroke-width="6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              vector-effect="non-scaling-stroke"
+            />
+          {/if}
         </svg>
       </div>
 

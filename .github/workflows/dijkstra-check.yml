@@ -1,0 +1,30 @@
+name: Dijkstra Structural Audit
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check Build Warnings
+        run: |
+          deno task build 2>&1 | tee build.log
+          if grep -E "a11y_|warning" build.log; then
+            echo "Build warnings detected." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Run Dijkstra Structural Audit
+        run: |
+          deno run --allow-read scripts/dijkstra_audit.ts | tee audit_report.md
+          cat audit_report.md >> "$GITHUB_STEP_SUMMARY"
